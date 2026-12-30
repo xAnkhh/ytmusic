@@ -17,7 +17,7 @@ mod github;
 mod job;
 mod manager;
 
-pub use checksum::{parse_powershell_hash, parse_sha256sums};
+pub use checksum::{parse_powershell_hash, parse_sha256sums, sha256_file};
 #[cfg(windows)]
 pub use job::Job;
 pub use manager::{Tool, ToolError, Tools};

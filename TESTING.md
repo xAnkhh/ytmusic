@@ -8,6 +8,8 @@ Run cargo build --release --bin ytmusic for the portable application. Run .\buil
 
 Run .\measure-player.ps1 -Scenario Idle -Seconds 30 against a running player. Use Playing, Browsing and Extended for matched workloads. Use -MaxPrivateMiB and -MaxCpuPercent to enforce a baseline. The script reads process counters only. Record the window size, scaling, queue size, device, release revision and duration. Use Startup immediately after launch to get an upper bound on first window latency. Measure browser spikes separately. CPU is relative to one logical core. The script measures a workload supplied by the caller and does not start playback.
 
+Run ytm-dev update <version> <folder> --download to check the published release as if an older version were installed. Set YTMUSIC_SETUP_TEST_DIR to try ytmusic-setup.exe --update without touching the installed app.
+
 ## Desktop smoke checks
 
 - Start a delayed playlist load, press Add and check the picker has all IDs. Switch from a slow radio action to another song and confirm the late reply has no effect.

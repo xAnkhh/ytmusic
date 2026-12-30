@@ -4,6 +4,7 @@
 //! - `paths`  : where things live on disk (%APPDATA% / %LOCALAPPDATA%)
 //! - `auth`   : cookie jar (DPAPI at rest), account info (Premium)
 //! - `tools`  : self-managed yt-dlp.exe + Deno (download, checksum, update, hidden spawn)
+//! - `update` : signed updates from this project's GitHub releases
 //! - `stream` : StreamResolver chain, health tracking, quality guard, itag selection
 
 pub mod api;
@@ -18,3 +19,5 @@ pub mod paths;
 pub mod player;
 pub mod stream;
 pub mod tools;
+#[cfg(windows)]
+pub mod update;

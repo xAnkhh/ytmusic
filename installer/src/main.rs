@@ -10,6 +10,9 @@
 //!
 //! `--silent`: no dialogs (install/update without asking, don't start the app; uninstall keeps
 //! the user's data). Exit code 1 on failure.
+//! `--update --pid <n> [--relaunch]`: used by the app's updater. Silent; waits for process <n> to
+//! end, never closes a running copy, and leaves deleted shortcuts deleted. Errors go to
+//! `%LOCALAPPDATA%\ytmusic\logs\update.log`.
 //! `YTMUSIC_SETUP_TEST_DIR=<dir>` (tests only): the install folder and shortcuts go under
 //! `<dir>`, the uninstall entry is written to `<dir>\registry.txt` instead of the registry,
 //! running copies of the app are left alone and user data is never deleted.
@@ -39,14 +42,21 @@ const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstal
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 fn silent() -> bool {
-    std::env::args().any(|a| a == "--silent" || a == "/S")
+    std::env::args().any(|a| a == "--silent" || a == "/S" || a == "--update")
 }
 
 fn test_dir() -> Option<PathBuf> {
     std::env::var_os("YTMUSIC_SETUP_TEST_DIR").map(PathBuf::from)
 }
 
+fn flag(name: &str) -> bool {
+    std::env::args().any(|a| a == name)
+}
+
 fn main() {
+    if flag("--update") {
+        std::process::exit(run_update());
+    }
     let uninstall = std::env::args().any(|a| a == "--uninstall");
     let r = if uninstall { run_uninstall() } else { run_install() };
     if let Err(e) = r {
@@ -91,6 +101,68 @@ fn shortcut_paths() -> Result<[PathBuf; 2], String> {
         return Ok([t.join("StartMenu").join("ytmusic.lnk"), t.join("Desktop").join("ytmusic.lnk")]);
     }
     Ok([known_folder(&FOLDERID_Programs)?.join("ytmusic.lnk"), known_folder(&FOLDERID_Desktop)?.join("ytmusic.lnk")])
+}
+
+fn run_update() -> i32 {
+    use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError};
+    use windows::Win32::System::Threading::{CreateMutexW, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
+    let pid = std::env::args().skip_while(|a| a != "--pid").nth(1).and_then(|p| p.parse().ok());
+    // SAFETY: plain handle calls; each handle is used and closed here.
+    let result = unsafe {
+        // No such process means it has ended already.
+        if let Some(h) = pid.and_then(|p| OpenProcess(PROCESS_SYNCHRONIZE, false, p).ok()) {
+            WaitForSingleObject(h, 60_000);
+            let _ = CloseHandle(h);
+        }
+        // The app's own single-instance name: a copy started now waits for us, and if one is
+        // already open we leave it alone. The next exit tries again.
+        let name = match test_dir() {
+            Some(t) => HSTRING::from(format!("Local\\{}", t.file_name().unwrap_or_default().to_string_lossy())),
+            None => HSTRING::from("Local\\ytmusic-single-instance"),
+        };
+        match CreateMutexW(None, false, &name) {
+            Ok(h) if GetLastError() == ERROR_ALREADY_EXISTS => {
+                let _ = CloseHandle(h);
+                return 2;
+            }
+            Ok(h) => {
+                let r = run_install();
+                let _ = CloseHandle(h);
+                r
+            }
+            Err(e) => Err(format!("mutex: {e}")),
+        }
+    };
+    if let Err(e) = &result {
+        log_error(e);
+    }
+    let exe = install_dir().join("ytmusic.exe");
+    if flag("--relaunch") && test_dir().is_none() {
+        let _ = Command::new(&exe).current_dir(install_dir()).spawn();
+    }
+    result.is_err() as i32
+}
+
+fn log_error(e: &str) {
+    use std::io::Write;
+    let base = test_dir().or_else(|| std::env::var_os("LOCALAPPDATA").map(|p| PathBuf::from(p).join("ytmusic").join("logs")));
+    if let Some(dir) = base {
+        let _ = std::fs::create_dir_all(&dir);
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("update.log")) {
+            let _ = writeln!(f, "update to {VERSION} failed: {e}");
+        }
+    }
+}
+
+/// Virus scanners hold new files open for a moment.
+fn replace(from: &Path, to: &Path) -> std::io::Result<()> {
+    for _ in 0..20 {
+        if std::fs::rename(from, to).is_ok() {
+            return Ok(());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
+    }
+    std::fs::rename(from, to)
 }
 
 /// Is a process called ytmusic.exe running? (tasklist, hidden.)
@@ -142,7 +214,7 @@ fn run_install() -> Result<(), String> {
     if !ask(&q, true) {
         return Ok(());
     }
-    if app_running() {
+    if !flag("--update") && app_running() {
         if !ask("ytmusic is running. Close it and continue?", true) {
             return Ok(());
         }
@@ -152,7 +224,7 @@ fn run_install() -> Result<(), String> {
     // Write next to it, then swap in, so a failed write never leaves a broken exe.
     let tmp = dir.join("ytmusic.exe.new");
     std::fs::write(&tmp, APP).map_err(|e| format!("writing {}: {e}", tmp.display()))?;
-    std::fs::rename(&tmp, &exe).map_err(|e| format!("replacing {}: {e} (is ytmusic still running?)", exe.display()))?;
+    replace(&tmp, &exe).map_err(|e| format!("replacing {}: {e} (is ytmusic still running?)", exe.display()))?;
     let me = std::env::current_exe().map_err(|e| e.to_string())?;
     let uninstaller = dir.join("uninstall.exe");
     if me != uninstaller {
@@ -163,6 +235,9 @@ fn run_install() -> Result<(), String> {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
     for lnk in shortcut_paths()? {
+        if flag("--update") && !lnk.exists() {
+            continue;
+        }
         make_shortcut(&lnk, &exe, &dir)?;
     }
 

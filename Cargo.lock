@@ -5425,9 +5425,10 @@ dependencies = [
 
 [[package]]
 name = "ytmusic"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-trait",
+ "base64 0.22.1",
  "cpal",
  "directories",
  "egui",
@@ -5439,6 +5440,7 @@ dependencies = [
  "raw-window-handle",
  "reqwest 0.12.28",
  "reqwest 0.13.5",
+ "ring",
  "rquickjs-sys",
  "rtrb",
  "rusqlite",

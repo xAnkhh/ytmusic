@@ -20,6 +20,8 @@ mod features;
 mod instance;
 #[cfg(windows)]
 mod tray;
+#[cfg(windows)]
+mod updates;
 mod signin;
 mod theme;
 mod widgets;
@@ -161,6 +163,8 @@ enum Event {
     /// A write finished: show `msg`, reload `reload` (if any).
     Done { msg: String, reload: Vec<Page> },
     SignIn(signin::Progress),
+    #[cfg(windows)]
+    Update(updates::State),
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Default)]
@@ -214,6 +218,8 @@ pub struct App {
     refreshing: std::collections::HashSet<Page>,
     search_error: Option<String>,
     account: String,
+    #[cfg(windows)]
+    updates: updates::Updates,
 
     seek_drag: Option<f64>,
     /// Queue row being dragged by its handle, and the row it would drop on.
@@ -327,6 +333,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     info!("ytmusic exiting");
     #[cfg(windows)]
     drop(instance);
+    #[cfg(windows)]
+    if updates::install_on_exit(RESTART.load(Ordering::SeqCst)) {
+        return Ok(());
+    }
     if RESTART.load(Ordering::SeqCst) {
         if let Ok(exe) = std::env::current_exe() {
             info!("restarting for the new account state");
@@ -402,6 +412,8 @@ impl App {
             refreshing: Default::default(),
             search_error: None,
             account: "Checking account…".into(),
+            #[cfg(windows)]
+            updates: Default::default(),
             seek_drag: None,
             queue_drag: None,
             queue_drop: None,
@@ -414,6 +426,8 @@ impl App {
     }
 
     fn startup_tasks(&mut self) {
+        #[cfg(windows)]
+        self.watch_for_updates();
         // Account / Premium check in the background (and the account name for the top bar).
         let (tx, ctx, jar) = (self.tx.clone(), self.ctx.clone(), self.jar.clone());
         let refresher = self.refresher.clone();
@@ -928,6 +942,8 @@ impl App {
                     }
                 }
                 Event::SignIn(p) => self.signin.on_progress(p),
+                #[cfg(windows)]
+                Event::Update(s) => self.on_update(s),
             }
         }
         if snap.notice_seq != self.last_notice_seq {
@@ -1011,6 +1027,13 @@ impl egui_software_backend::App for App {
         let pos = self.player.position();
         if let Some(m) = &mut self.media {
             m.update(&snap, pos);
+        }
+        #[cfg(windows)]
+        if updates::relaunch_requested() {
+            if let Some(tray) = &self.features.tray {
+                tray.close_to_tray(false);
+            }
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         if self.signin.restart_requested() {
             RESTART.store(true, Ordering::SeqCst);

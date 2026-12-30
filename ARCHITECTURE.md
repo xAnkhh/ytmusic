@@ -20,6 +20,14 @@ Every network wait has a limit: 30 seconds per API request on Windows, 45 second
 
 src/player/engine.rs owns the queue, decoder, ring buffer, sleep deadline and bookmarks. Symphonia and libopus decode into cpal. On Windows the player compares the default device ID every two seconds during active playback. The displayed rate is the stream submitted to the output API. Windows shared mixing may still resample.
 
+## Updates
+
+src/update.rs reads ytmusic.json from the latest GitHub release 45 seconds after start and every four hours. The file holds the version, size and SHA-256 of ytmusic-setup.exe, signed with RSA-3072. The app has the public key built in and ignores anything unsigned, older or equal. The setup is saved in %LOCALAPPDATA%\ytmusic\update and checked again before use.
+
+After the window closes, the app starts the setup with --update. It waits for the app's process to end, takes the single-instance name so a new copy waits, and swaps the exe with a rename. If another copy is already open it does nothing and the next exit tries again. Errors go to logs\update.log. Windows shutdown ends the app without this step, so the update waits for the next normal exit.
+
+release.ps1 tests, builds, signs and publishes a version. The private key is non-exportable and lives in the maintainer's Windows account. If it is lost, users must install the next version by hand.
+
 ## State and limits
 
 - Windows configuration lives under %APPDATA%\ytmusic. Local caches, tools and authentication data live under %LOCALAPPDATA%\ytmusic. Android sets private roots before initializing Rust.

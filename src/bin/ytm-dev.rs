@@ -4,6 +4,7 @@
 //!   ytm-dev retest <videoId>                 run the background retest of failed units
 //!   ytm-dev health                           show per-unit health
 //!   ytm-dev tools [--update]                 install / update-check yt-dlp + Deno
+//!   ytm-dev update <version> <folder> [--download]   update check as if this were <version>
 //!   ytm-dev api <what> [arg]                 API pages: searchall, album, artist, playlist, liked, libpl, libal, libar, history, name
 //!   ytm-dev capture [--save]                 headless cookie refresh with the remembered sign-in profile
 //!   ytm-dev play <videoId>... [--guest] [--session] [--exit-at-end] [--script "t:cmd;t:cmd"]
@@ -96,6 +97,16 @@ async fn main() {
     }
 
     match cmd.as_str() {
+        #[cfg(windows)]
+        "update" => {
+            let [version, dir] = rest[..] else { usage() };
+            let u = ytmusic::update::Updater::new(dir.into(), ytmusic::update::RELEASES, version);
+            match u.check(args.iter().any(|a| a == "--download")).await {
+                Ok(Some(r)) => println!("newer: {} staged: {:?}", r.version, u.staged().map(|s| s.1)),
+                Ok(None) => println!("up to date"),
+                Err(e) => println!("FAILED: {e}"),
+            }
+        }
         "resolve" => {
             if rest.is_empty() {
                 usage()

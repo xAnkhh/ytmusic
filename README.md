@@ -27,17 +27,24 @@ Prefer no installer? Download **ytmusic.exe** from the release page and run it d
 - Up to 256 kbps with Premium, with the codec and bitrate shown while playing
 - Lyrics, sleep timer, mini player, tray icon and media keys
 - Four themes
+- Updates itself
 - Keeps your place when the internet drops and carries on when it returns
 
 ## Sign-in and privacy
 
 Signing in opens your default browser with a separate profile. You sign in on Google's own page, and ytmusic never sees your password. It keeps the resulting cookies on your PC, encrypted for your Windows account.
 
-There is no telemetry. ytmusic talks to YouTube and Google, and to GitHub when it needs the fallback tools below. If its own way of finding a song fails, it downloads [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [Deno](https://github.com/denoland/deno) from their official releases and checks their hashes. While yt-dlp runs, it uses a temporary copy of your cookies, which is deleted afterwards.
+There is no telemetry. ytmusic talks to YouTube and Google, and to GitHub for updates and the fallback tools below. If its own way of finding a song fails, it downloads [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [Deno](https://github.com/denoland/deno) from their official releases and checks their hashes. While yt-dlp runs, it uses a temporary copy of your cookies, which is deleted afterwards.
 
 To remove everything, uninstall through Windows Settings and choose to delete your data when asked.
 
 Reporting a problem? The log is in `%LOCALAPPDATA%\ytmusic\logs`. Never share the `auth`, `login-profile` or `tmp` folders next to it. They can contain your sign-in.
+
+## Updates
+
+The installed app checks this page's releases shortly after it starts and every four hours. It downloads a new version in the background, verifies its signature and installs it when you close ytmusic. It never interrupts what is playing. To update right away, or to turn this off, open the account menu (or the **⋯** button when signed out).
+
+Version 0.1.0 has no updater, so install a newer version once by hand. The portable ytmusic.exe only tells you when there is a new version.
 
 ## Limits
 

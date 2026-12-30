@@ -115,6 +115,9 @@ impl App {
                 ui.separator();
                 self.theme_menu(ui, out);
                 ui.separator();
+                #[cfg(windows)]
+                self.update_menu(ui);
+                ui.separator();
                 if ui.button("Sign out…").clicked() {
                     out.push(Action::SignOut);
                     ui.close();
@@ -128,6 +131,9 @@ impl App {
             egui::Popup::menu(&r).show(|ui| {
                 ui.set_min_width(230.0);
                 self.theme_menu(ui, out);
+                ui.separator();
+                #[cfg(windows)]
+                self.update_menu(ui);
             });
         }
     }

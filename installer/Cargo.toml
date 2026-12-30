@@ -1,6 +1,6 @@
 [package]
 name = "ytmusic-setup"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 description = "Per-user installer and uninstaller for ytmusic"
 license = "MIT"
@@ -13,7 +13,9 @@ build = "build.rs"
 winreg = "0.56"
 windows = { version = "0.62", features = [
     "Win32_Foundation",
+    "Win32_Security",
     "Win32_System_Com",
+    "Win32_System_Threading",
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
