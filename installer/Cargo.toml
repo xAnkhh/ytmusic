@@ -1,0 +1,29 @@
+[package]
+name = "ytmusic-setup"
+version = "0.1.0"
+edition = "2024"
+description = "Per-user installer and uninstaller for ytmusic"
+license = "MIT"
+build = "build.rs"
+
+# Not part of the main crate: built by build-installer.ps1 after ytmusic.exe, which it embeds.
+[workspace]
+
+[dependencies]
+winreg = "0.56"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

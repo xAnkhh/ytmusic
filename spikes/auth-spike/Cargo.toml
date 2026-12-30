@@ -1,0 +1,19 @@
+[package]
+name = "auth-spike"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Spike: default-browser sign-in with a dedicated profile, headless CDP cookie capture,
+# DPAPI storage, and an authenticated YouTube Music request.
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+winreg = "0.56"
+tungstenite = "0.30"
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+sha1 = "0.11"
+tokio = { version = "1", features = ["rt", "macros"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "json"] }
+ytmapi-rs = { version = "=0.3.4", default-features = false, features = ["rustls", "simplified-queries"] }

@@ -1,0 +1,21 @@
+[package]
+name = "play-file"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Spike: decode a downloaded YT audio stream with symphonia and play it via cpal (WASAPI),
+# at the track's native sample rate, with no resampling in our code.
+
+[dependencies]
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4", "mkv", "opt-simd"] }
+cpal = "0.18.2"
+rtrb = "0.4.1"
+# libopus (reference decoder), built from source and statically linked; needs CMake.
+symphonia-adapter-libopus = "0.3.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true

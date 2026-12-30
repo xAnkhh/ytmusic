@@ -1,0 +1,26 @@
+target/
+
+# Secrets and account data must never be committed
+*.cookies
+cookies*.txt
+cookie*.txt
+headers*.json
+*.potoken
+.env
+.env.*
+
+# Raw (unscrubbed) API captures; only scrubbed files go in tests/fixtures/
+tests/fixtures/raw/
+*.raw.json
+
+# Local tool downloads, logs, editor files
+/tools/
+*.log
+.vscode/
+.idea/
+
+# Built installers
+/dist/
+
+# Android builds are not published
+*.apk

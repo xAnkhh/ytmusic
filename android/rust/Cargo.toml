@@ -1,0 +1,33 @@
+[package]
+name = "ytmusic-android"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "JNI bridge: the ytmusic Rust core inside the Android app"
+
+# Own workspace: built only for Android (by ../build.ps1 / Gradle), never with the desktop app.
+[workspace]
+
+[lib]
+name = "ytmusic_android"
+crate-type = ["cdylib"]
+path = "src/lib.rs"
+
+[dependencies]
+ytmusic = { path = "../.." }
+jni = "0.22.4"
+# Already pulled in by cpal; we fill it in at init (see lib.rs).
+ndk-context = "0.1.1"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-trait = "0.1"
+tracing = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

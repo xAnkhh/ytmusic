@@ -1,0 +1,93 @@
+[package]
+name = "ytmusic"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Lightweight native YouTube Music client"
+license = "MIT"
+repository = "https://github.com/xAnkhh/ytmusic"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "ytmusic"
+path = "src/main.rs"
+
+# Developer tool: exercise the resolver chain, tools manager, etc. from the console.
+[[bin]]
+name = "ytm-dev"
+path = "src/bin/ytm-dev.rs"
+
+[dependencies]
+tokio = { version = "1", features = ["rt", "macros", "time", "process", "sync", "fs", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip", "json", "stream"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+async-trait = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+directories = "6"
+sha2 = "0.11"
+sha1 = "0.11"
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+# Native stream resolver: InnerTube player + sig/n decipher in embedded QuickJS (approved).
+innertube-rs = "=0.14.0"
+# Playback: demux + decode (AAC native; Opus via libopus, statically linked, needs CMake),
+# WASAPI output, lock-free ring buffer between decoder and audio callback.
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "isomp4", "mkv", "opt-simd"] }
+symphonia-adapter-libopus = "0.3.0"
+cpal = "0.18.2"
+rtrb = "0.4.1"
+# API layer (search, pages, library, writes); our cookie jar provides the Cookie header.
+ytmapi-rs = { version = "=0.3.4", default-features = false, features = ["rustls", "simplified-queries"] }
+# Sign-in: Firefox-family cookie database (SQLite compiled in; no system library needed).
+rusqlite = { version = "0.43", features = ["bundled"] }
+# Sign-in: talking to the headless browser over the DevTools protocol (127.0.0.1 only).
+tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
+
+# Desktop UI, album-art decoding and media keys. The Android app has its own native screens.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+# UI: egui drawn on the CPU into a plain window (winit + softbuffer), no GPU driver loaded.
+# Measured ~25 MB less private RAM than eframe/glow at the same CPU.
+ytmapi-rs = { version = "=0.3.4", default-features = false, features = ["reqwest"] }
+reqwest13 = { package = "reqwest", version = "0.13", default-features = false, features = ["rustls", "http2"] }
+egui = { version = "0.38.0", default-features = false, features = ["default_fonts"] }
+egui-winit = { version = "0.38.0", default-features = false, features = ["clipboard"] }
+egui_system_font_provider = { version = "0.38.0", default-features = false }
+egui_software_backend = { path = "vendor/egui_software_backend", default-features = false, features = ["std", "winit"] }
+raw-window-handle = "0.6.2"
+winit = "0.30"
+# Media keys + Windows media overlay (SMTC). No D-Bus on Windows; enable a Linux backend later.
+souvlaki = { version = "0.9.3", default-features = false }
+# Album art: thumbnails are requested as JPEG at display size; pure-Rust decoder.
+zune-jpeg = { version = "0.4.21", default-features = false, features = ["std", "x86"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# rquickjs-sys (via innertube-rs) ships no pre-generated bindings for Android: generate them
+# at build time. Needs LIBCLANG_PATH (the NDK's own libclang.dll works).
+rquickjs-sys = { version = "0.14", features = ["bindgen"] }
+# ytmapi-rs's reqwest uses rustls-platform-verifier, which on Android needs Java-side init.
+# Hand it our own client that checks against the bundled Mozilla roots instead (api::ytm_builder).
+ytmapi-rs = { version = "=0.3.4", default-features = false, features = ["reqwest"] }
+reqwest13 = { package = "reqwest", version = "0.13", default-features = false, features = ["rustls", "http2"] }
+webpki-root-certs = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[build-dependencies]
+winresource = "0.1"
